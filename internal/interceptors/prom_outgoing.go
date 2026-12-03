@@ -16,8 +16,8 @@ type PromOutgoing struct {
 	RlOptsWithStatus  *prometheus.CounterVec
 	OwnerOpts         *prometheus.CounterVec
 	OwnerResourceOpts *prometheus.CounterVec
-	IpOpts            *prometheus.CounterVec
-	IpResourceOpts    *prometheus.CounterVec
+	// IpOpts            *prometheus.CounterVec
+	// IpResourceOpts    *prometheus.CounterVec
 }
 
 func NewPromOutgoing(reg *prometheus.Registry) *PromOutgoing {
@@ -38,14 +38,14 @@ func NewPromOutgoing(reg *prometheus.Registry) *PromOutgoing {
 			Name: "rate_limiter_server_outgoing_requests_with_status_for_owner_resource",
 			Help: "Total outgoing requests from rate_limiter_server with status allowed or blocked",
 		}, []string{"owner_name", "resource_name", "status"}),
-		IpOpts: promauto.With(reg).NewCounterVec(prometheus.CounterOpts{
-			Name: "rate_limiter_server_outgoing_requests_with_status_for_owner_ip",
-			Help: "Total outgoing requests from rate_limiter_server with status allowed or blocked",
-		}, []string{"owner_name", "user_ip", "status"}),
-		IpResourceOpts: promauto.With(reg).NewCounterVec(prometheus.CounterOpts{
-			Name: "rate_limiter_server_outgoing_requests_with_status_for_owner_ip_resource",
-			Help: "Total outgoing requests from rate_limiter_server with status allowed or blocked",
-		}, []string{"owner_name", "user_ip", "resource_name", "status"}),
+		// IpOpts: promauto.With(reg).NewCounterVec(prometheus.CounterOpts{
+		// 	Name: "rate_limiter_server_outgoing_requests_with_status_for_owner_ip",
+		// 	Help: "Total outgoing requests from rate_limiter_server with status allowed or blocked",
+		// }, []string{"owner_name", "user_ip", "status"}),
+		// IpResourceOpts: promauto.With(reg).NewCounterVec(prometheus.CounterOpts{
+		// 	Name: "rate_limiter_server_outgoing_requests_with_status_for_owner_ip_resource",
+		// 	Help: "Total outgoing requests from rate_limiter_server with status allowed or blocked",
+		// }, []string{"owner_name", "user_ip", "resource_name", "status"}),
 	}
 }
 
@@ -74,8 +74,8 @@ func (m *PromOutgoing) UnaryInterceptor(ctx context.Context, req any, info *grpc
 	m.RlOptsWithStatus.With(prometheus.Labels{"status": status}).Inc()
 	m.OwnerOpts.With(prometheus.Labels{"owner_name": GetOwnerName(ctx), "status": status}).Inc()
 	m.OwnerResourceOpts.With(prometheus.Labels{"owner_name": GetOwnerName(ctx), "resource_name": reqNew.ResourceName, "status": status}).Inc()
-	m.IpOpts.With(prometheus.Labels{"owner_name": GetOwnerName(ctx), "user_ip": reqNew.ClientIp, "status": status}).Inc()
-	m.IpResourceOpts.With(prometheus.Labels{"owner_name": GetOwnerName(ctx), "user_ip": reqNew.ClientIp, "resource_name": reqNew.ResourceName, "status": status}).Inc()
+	// m.IpOpts.With(prometheus.Labels{"owner_name": GetOwnerName(ctx), "user_ip": reqNew.ClientIp, "status": status}).Inc()
+	// m.IpResourceOpts.With(prometheus.Labels{"owner_name": GetOwnerName(ctx), "user_ip": reqNew.ClientIp, "resource_name": reqNew.ResourceName, "status": status}).Inc()
 
 	return resp, nil
 }

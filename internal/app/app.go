@@ -14,7 +14,6 @@ import (
 	"github.com/sakamoto-max/ratelimiter/internal/database"
 	"github.com/sakamoto-max/ratelimiter/internal/handlers"
 	"github.com/sakamoto-max/ratelimiter/internal/interceptors"
-	"github.com/sakamoto-max/ratelimiter/internal/opentel"
 	"github.com/sakamoto-max/ratelimiter/internal/repository"
 	"github.com/sakamoto-max/ratelimiter/internal/repository/cache"
 	"github.com/sakamoto-max/ratelimiter/internal/routes"
@@ -31,15 +30,18 @@ import (
 )
 
 type App struct {
-	HttpPort      string
-	redisClient   *redis.Client
-	pgPool        *pgxpool.Pool
-	grpcServer    *grpc.Server
-	httpServer    *http.Server
-	service       *service.Service
-	config        *config.Config
-	Router        *chi.Mux
-	traceProvider *trace.TracerProvider
+	HttpPort             string
+	redisClient          *redis.Client
+	pgPool               *pgxpool.Pool
+	grpcServer           *grpc.Server
+	httpServer           *http.Server
+	service              *service.Service
+	config               *config.Config
+	Router               *chi.Mux
+	traceProvider        *trace.TracerProvider
+	localPolicies        *database.LocalPolicies
+	constantPollerCtx    context.Context
+	ConstantPollerCancel context.CancelFunc
 }
 
 func New(config *config.Config) *App {
@@ -52,10 +54,10 @@ func New(config *config.Config) *App {
 		}
 	}
 
-	tp, err := opentel.InitTracing(context.Background())
-	if err != nil {
-		log.Fatalf("failed to create trace provider : %w", err)
-	}
+	// tp, err := opentel.InitTracing(context.Background())
+	// if err != nil {
+	// 	log.Fatalf("failed to create trace provider : %v", err)
+	// }
 
 	redisClient := database.NewRedisClient(config)
 	log.Println("connected to redis")
@@ -63,14 +65,25 @@ func New(config *config.Config) *App {
 	log.Println("connected to postgres")
 	pg := database.NewPostgresPool(config)
 
+	shaForLUAScript, err := database.RegisterLuaScripInRedis(context.Background(), redisClient)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	localPolicies, err := database.NewInstanceOfAllPolicies(context.Background(), pg)
+	if err != nil {
+		log.Println(err)
+	}
+	log.Println("loaded the policies to local")
+
 	reg := prometheus.NewRegistry()
 
-	cache := cache.NewCache(redisClient, reg)
+	cache := cache.NewCache(redisClient, reg, shaForLUAScript)
 	db := repository.NewDb(pg)
 
 	interceptors := interceptors.NewInterceptors(reg)
 
-	service := service.NewService(cache, db)
+	service := service.NewService(cache, db, localPolicies)
 
 	handler := handlers.NewHandler(service)
 
@@ -83,7 +96,6 @@ func New(config *config.Config) *App {
 			interceptors.RequestId.UnaryInterceptor,
 			interceptors.Auth.UnaryInterceptor,
 			interceptors.PromIncoming.UnaryInterceptor,
-			// interceptors.CanonicalLogger.UnaryInterceptor,
 			interceptors.PromOutgoing.UnaryInterceptor,
 		),
 	)
@@ -93,18 +105,23 @@ func New(config *config.Config) *App {
 		Handler: router,
 	}
 
+	constantPollerCtx, ConstantPollerCancel := context.WithCancel(context.Background())
+
 	rateLimiterPb.RegisterRateLimiterServer(grpcServer, service.Grpc)
 
 	return &App{
-		HttpPort:      config.Http.Port,
-		redisClient:   redisClient,
-		grpcServer:    grpcServer,
-		httpServer:    httpServer,
-		service:       service,
-		config:        config,
-		pgPool:        pg,
-		Router:        router,
-		traceProvider: tp,
+		HttpPort:    config.Http.Port,
+		redisClient: redisClient,
+		grpcServer:  grpcServer,
+		httpServer:  httpServer,
+		service:     service,
+		config:      config,
+		pgPool:      pg,
+		Router:      router,
+		// traceProvider:        tp,
+		localPolicies:        localPolicies,
+		constantPollerCtx:    constantPollerCtx,
+		ConstantPollerCancel: ConstantPollerCancel,
 	}
 }
 
@@ -121,6 +138,8 @@ func (a *App) Run() {
 			log.Fatalf("failed to start http server : %v", err)
 		}
 	}()
+
+	go database.ConstantPoller(a.constantPollerCtx, 5, a.pgPool, a.localPolicies)
 
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, os.Interrupt)
@@ -150,6 +169,8 @@ func (a *App) Shutdown() {
 
 	a.httpServer.Shutdown(ctx)
 	log.Println("http server has stopped")
+
+	a.ConstantPollerCancel()
 
 	a.pgPool.Close()
 	log.Println("postgres pool is closed")

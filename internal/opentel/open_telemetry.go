@@ -17,21 +17,6 @@ type traceKey string
 var TraceKey traceKey = "TRACE_KEY"
 
 func InitTracing(ctx context.Context) (*sdktrace.TracerProvider, error) {
-	// exporter, err := otlptracehttp.New(
-	// 	ctx,
-	// 	otlptracehttp.WithEndpoint("jaeger:4318"),
-	// )
-	// if err != nil {
-	// 	return nil, err
-	// }
-
-	// // res, err := resource.Merge(
-	// // 	resource.Default(),
-	// // 	resource.NewWithAttributes(
-	// // 		// semconv.SchemaURL,
-	// // 		semconv.ServiceName("rate-limiter"),
-	// // 	),
-	// // )
 
 	res, err := resource.New(
 		ctx,
@@ -43,19 +28,6 @@ func InitTracing(ctx context.Context) (*sdktrace.TracerProvider, error) {
 		return nil, err
 	}
 
-	// tp := sdktrace.NewTracerProvider(
-	// 	sdktrace.WithBatcher(exporter),
-	// 	sdktrace.WithResource(res),
-	// )
-
-	// otel.SetTracerProvider(tp)
-	// otel.SetTextMapPropagator(
-	// 	propagation.NewCompositeTextMapPropagator(
-	// 		propagation.TraceContext{},
-	// 		propagation.Baggage{},
-	// 	),
-	// )
-
 	exporter, err := otlptracehttp.New(
 		ctx,
 		otlptracehttp.WithEndpoint("jaeger:4318"),
@@ -66,8 +38,6 @@ func InitTracing(ctx context.Context) (*sdktrace.TracerProvider, error) {
 	}
 
 	tp := sdktrace.NewTracerProvider(
-		// sdktrace.WithSyncer(exporter),
-		//  // Debugging only
 		sdktrace.WithBatcher(exporter),
 		sdktrace.WithResource(res),
 	)

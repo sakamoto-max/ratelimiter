@@ -4,6 +4,8 @@ import (
 	"errors"
 	"log"
 	"os"
+	"strconv"
+
 	"github.com/go-playground/validator/v10"
 )
 
@@ -25,11 +27,16 @@ type HTTPConfig struct {
 }
 
 type RedisConfig struct {
-	Host     string `validate:"required"`
-	Port     string `validate:"required"`
-	Db       string `validate:"required"`
-	UserName string `validate:"required"`
-	Password string 
+	Host                     string `validate:"required"`
+	Port                     string `validate:"required"`
+	Db                       string `validate:"required"`
+	UserName                 string `validate:"required"`
+	Password                 string
+	PoolSize                 int `validate:"required"`
+	MinIdleConns             int `validate:"required"`
+	MaxIdleConns             int `validate:"required"`
+	ConnMaxIdleTimeInSeconds int `validate:"required"`
+	ConnMaxLifetimeInSeconds int `validate:"required"`
 }
 
 type PostgresConfig struct {
@@ -58,12 +65,44 @@ func New() *Config {
 		Port: os.Getenv("GRPC_PORT"),
 	}
 
+	redisHost := os.Getenv("REDIS_HOST")
+	port := os.Getenv("REDIS_PORT")
+	db := os.Getenv("REDIS_DB")
+	username := os.Getenv("REDIS_USERNAME")
+	password := os.Getenv("REDIS_PASSWORD")
+	poolSizeStr := os.Getenv("REDIS_POOL_SIZE")
+	redisPoolSize, err := strconv.Atoi(poolSizeStr)
+	if err != nil {
+		log.Fatalf("failed to parse REDIS_POOL_SIZE: %v", err)
+	}
+	minIdleConns, err := strconv.Atoi(os.Getenv("REDIS_MIN_IDLE_CONNS"))
+	if err != nil {
+		log.Fatalf("failed to parse REDIS_MIN_IDLE_CONNS: %v", err)
+	}
+	maxIdleConns, err := strconv.Atoi(os.Getenv("REDIS_MAX_IDLE_CONNS"))
+	if err != nil {
+		log.Fatalf("failed to parse REDIS_MAX_IDLE_CONNS: %v", err)
+	}
+	connMaxIdleTime, err := strconv.Atoi(os.Getenv("REDIS_CONN_MAX_IDLE_TIME"))
+	if err != nil {
+		log.Fatalf("failed to parse REDIS_CONN_MAX_IDLE_TIME: %v", err)
+	}
+	connMaxLifetime, err := strconv.Atoi(os.Getenv("REDIS_CONN_MAX_LIFETIME"))
+	if err != nil {
+		log.Fatalf("failed to parse REDIS_CONN_MAX_LIFETIME: %v", err)
+	}
+
 	redisConfig := RedisConfig{
-		Host:     os.Getenv("REDIS_HOST"),
-		Port:     os.Getenv("REDIS_PORT"),
-		Db:       os.Getenv("REDIS_DB"),
-		UserName: os.Getenv("REDIS_USERNAME"),
-		Password: os.Getenv("REDIS_PASSWORD"),
+		Host:                     redisHost,
+		Port:                     port,
+		Db:                       db,
+		UserName:                 username,
+		Password:                 password,
+		PoolSize:                 redisPoolSize,
+		MinIdleConns:             minIdleConns,
+		MaxIdleConns:             maxIdleConns,
+		ConnMaxIdleTimeInSeconds: connMaxIdleTime,
+		ConnMaxLifetimeInSeconds: connMaxLifetime,
 	}
 
 	postgresConfig := PostgresConfig{
@@ -94,7 +133,7 @@ func New() *Config {
 
 	newValidator := validator.New()
 
-	err := newValidator.Struct(config)
+	err = newValidator.Struct(config)
 	if err != nil {
 		var validatorErr validator.ValidationErrors
 		if errors.As(err, &validatorErr) {

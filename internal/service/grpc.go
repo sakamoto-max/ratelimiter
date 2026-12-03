@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 
+	"github.com/sakamoto-max/ratelimiter/internal/database"
 	"github.com/sakamoto-max/ratelimiter/internal/domain"
 	"github.com/sakamoto-max/ratelimiter/internal/interceptors"
 	"github.com/sakamoto-max/ratelimiter/internal/opentel"
@@ -18,6 +19,7 @@ type Grpc struct {
 	rateLimiterPb.UnimplementedRateLimiterServer
 	Pg    *repository.Db
 	Cache *cache.Cache
+	LocalPolicies *database.LocalPolicies
 }
 
 func (s *Grpc) Check(ctx context.Context, req *rateLimiterPb.CheckRequest) (*rateLimiterPb.CheckResponse, error) {
@@ -27,34 +29,36 @@ func (s *Grpc) Check(ctx context.Context, req *rateLimiterPb.CheckRequest) (*rat
 
 	ownerName := interceptors.GetOwnerName(ctx)
 
-	policy, err := s.Cache.Policy.GetPolicy(ctx, domain.Policy{OwnerName: ownerName, ResourceName: req.ResourceName})
-	if err != nil {
-		return nil, err
-	}
+	var policy domain.Policy
 
-	if policy.BucketSize == 0 {
-
-		span.SetAttributes(
-			attribute.String("cache.hit", "miss"),
-		)
-
-		// span.AddEvent("cache_policy_hit/miss",
-		// 	trace.WithAttributes(attribute.String("cache_policy_hit/miss", "miss")),
-		// )
-		policy, err = s.Pg.Policy.GetPolicy(ctx, domain.Policy{OwnerName: ownerName, ResourceName: req.ResourceName})
+	policy = s.LocalPolicies.GetPolicy(ownerName, req.ResourceName)
+	if policy.ResourceName == "" {
+		policy, err := s.Cache.Policy.GetPolicy(ctx, domain.Policy{OwnerName: ownerName, ResourceName: req.ResourceName})
 		if err != nil {
 			return nil, err
 		}
-
-		s.Cache.Policy.SetPolicy(ctx, domain.Policy{
-			OwnerName:         ownerName,
-			ResourceName:      req.ResourceName,
-			BucketSize:        policy.BucketSize,
-			IntervalInSeconds: policy.IntervalInSeconds,
-			RefillPerSecond:   policy.RefillPerSecond,
-			CreatedAt:         policy.CreatedAt,
-			UpdatedAt:         policy.UpdatedAt,
-		})
+	
+		if policy.BucketSize == 0 {
+	
+			span.SetAttributes(
+				attribute.String("cache.hit", "miss"),
+			)
+	
+			policy, err = s.Pg.Policy.GetPolicy(ctx, domain.Policy{OwnerName: ownerName, ResourceName: req.ResourceName})
+			if err != nil {
+				return nil, err
+			}
+	
+			s.Cache.Policy.SetPolicy(ctx, domain.Policy{
+				OwnerName:         ownerName,
+				ResourceName:      req.ResourceName,
+				BucketSize:        policy.BucketSize,
+				IntervalInSeconds: policy.IntervalInSeconds,
+				RefillPerSecond:   policy.RefillPerSecond,
+				CreatedAt:         policy.CreatedAt,
+				UpdatedAt:         policy.UpdatedAt,
+			})
+		}
 	}
 
 	var allowed bool

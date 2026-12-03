@@ -14,8 +14,8 @@ type PromIncoming struct {
 	RlOpts            prometheus.Counter
 	OwnerOpts         *prometheus.CounterVec
 	OwnerResourceOpts *prometheus.CounterVec
-	IpOpts            *prometheus.CounterVec
-	IpResourceOpts    *prometheus.CounterVec
+	// IpOpts            *prometheus.CounterVec
+	// IpResourceOpts    *prometheus.CounterVec
 }
 
 func NewPromIncoming(reg *prometheus.Registry) *PromIncoming {
@@ -32,14 +32,14 @@ func NewPromIncoming(reg *prometheus.Registry) *PromIncoming {
 			Name: "rate_limiter_requests_total_by_owner_resource",
 			Help: "Total requests to rate_limiter_server by owner with resource",
 		}, []string{"owner_name", "resource_name"}),
-		IpOpts: promauto.With(reg).NewCounterVec(prometheus.CounterOpts{
-			Name: "rate_limiter_requests_total_by_owner_ip",
-			Help: "Total requests to rate_limiter_server from owner by an ip",
-		}, []string{"owner_name", "user_ip"}),
-		IpResourceOpts: promauto.With(reg).NewCounterVec(prometheus.CounterOpts{
-			Name: "rate_limiter_requests_total_by_owner_ip_resource",
-			Help: "Total requests to rate_limiter_server from owner by an ip in a route",
-		}, []string{"owner_name", "user_ip", "resource_name"}),
+		// IpOpts: promauto.With(reg).NewCounterVec(prometheus.CounterOpts{
+		// 	Name: "rate_limiter_requests_total_by_owner_ip",
+		// 	Help: "Total requests to rate_limiter_server from owner by an ip",
+		// }, []string{"owner_name", "user_ip"}),
+		// IpResourceOpts: promauto.With(reg).NewCounterVec(prometheus.CounterOpts{
+		// 	Name: "rate_limiter_requests_total_by_owner_ip_resource",
+		// 	Help: "Total requests to rate_limiter_server from owner by an ip in a route",
+		// }, []string{"owner_name", "user_ip", "resource_name"}),
 	}
 
 	return m
@@ -56,8 +56,8 @@ func (m *PromIncoming) UnaryInterceptor(ctx context.Context, req any, info *grpc
 	m.RlOpts.Inc()
 	m.OwnerOpts.WithLabelValues(ownerName).Inc()
 	m.OwnerResourceOpts.WithLabelValues(ownerName, reqNew.ResourceName).Inc()
-	m.IpOpts.WithLabelValues(ownerName, reqNew.ClientIp).Inc()
-	m.IpResourceOpts.WithLabelValues(ownerName, reqNew.ClientIp, reqNew.ResourceName).Inc()
+	// m.IpOpts.WithLabelValues(ownerName, reqNew.ClientIp).Inc()
+	// m.IpResourceOpts.WithLabelValues(ownerName, reqNew.ClientIp, reqNew.ResourceName).Inc()
 
 	return handler(ctx, req)
 }
