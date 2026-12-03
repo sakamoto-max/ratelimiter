@@ -83,13 +83,13 @@ func New() *Config {
 	if err != nil {
 		log.Fatalf("failed to parse REDIS_MAX_IDLE_CONNS: %v", err)
 	}
-	connMaxIdleTime, err := strconv.Atoi(os.Getenv("REDIS_CONN_MAX_IDLE_TIME"))
+	connMaxIdleTime, err := strconv.Atoi(os.Getenv("REDIS_CONN_MAX_IDLE_LIFE_TIME_IN_SECONDS"))
 	if err != nil {
-		log.Fatalf("failed to parse REDIS_CONN_MAX_IDLE_TIME: %v", err)
+		log.Fatalf("failed to parse : %v", err)
 	}
-	connMaxLifetime, err := strconv.Atoi(os.Getenv("REDIS_CONN_MAX_LIFETIME"))
+	connMaxLifetime, err := strconv.Atoi(os.Getenv("REDIS_CONN_MAX_LIFE_TIME_IN_SECONDS"))
 	if err != nil {
-		log.Fatalf("failed to parse REDIS_CONN_MAX_LIFETIME: %v", err)
+		log.Fatalf("failed to parse REDIS_CONN_MAX_LIFE_TIME_IN_SECONDS: %v", err)
 	}
 
 	redisConfig := RedisConfig{
