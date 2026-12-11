@@ -2,11 +2,12 @@ networks:
   rl:
     driver: bridge
 
+# command: redis-server --port 7001  --cluster-announce-ip ${HOST_IP} --cluster-announce-port 7001 --cluster-announce-bus-port 17001
 services:
   redis-7001:
     image: redis:alpine
     container_name: redis-7001
-    command: redis-server --port 7001 --cluster-bus-port-protected-mode no --cluster-enabled yes --cluster-config-file nodes-7001.conf --cluster-node-timeout 5000 --appendonly yes --protected-mode no
+    command: redis-server --port 7001 --cluster-bus-port-protected-mode no --cluster-enabled yes --cluster-config-file nodes-7001.conf --cluster-node-timeout 5000 --appendonly yes --protected-mode no --cluster-announce-ip ${HOST_IP} --cluster-announce-port 7001 --cluster-announce-bus-port 17001
     ports:
             - "7001:7001"
             - "17001:17001"
@@ -18,7 +19,7 @@ services:
   redis-7002:
     image: redis:alpine
     container_name: redis-7002
-    command: redis-server --port 7002 --cluster-bus-port-protected-mode no --cluster-enabled yes --cluster-config-file nodes-7002.conf --cluster-node-timeout 5000 --appendonly yes --protected-mode no 
+    command: redis-server --port 7002 --cluster-bus-port-protected-mode no --cluster-enabled yes --cluster-config-file nodes-7002.conf --cluster-node-timeout 5000 --appendonly yes --protected-mode no --cluster-announce-ip ${HOST_IP} --cluster-announce-port 7002 --cluster-announce-bus-port 17002
     ports:
             - "7002:7002"
             - "17002:17002"
@@ -30,7 +31,7 @@ services:
   redis-7003:
     image: redis:alpine
     container_name: redis-7003
-    command: redis-server --port 7003 --cluster-bus-port-protected-mode no --cluster-enabled yes --cluster-config-file nodes-7003.conf --cluster-node-timeout 5000 --appendonly yes --protected-mode no
+    command: redis-server --port 7003 --cluster-bus-port-protected-mode no --cluster-enabled yes --cluster-config-file nodes-7003.conf --cluster-node-timeout 5000 --appendonly yes --protected-mode no -- cluster-announce-ip ${HOST_IP} --cluster-announce-port 7003 --cluster-announce-bus-port 17003
     ports:
             - "7003:7003"
             - "17003:17003"
@@ -43,3 +44,4 @@ volumes:
   redis-7001-data:
   redis-7002-data:
   redis-7003-data:
+

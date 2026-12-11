@@ -7,7 +7,7 @@ services:
   redis-7004:
     image: redis:alpine
     container_name: redis-7004
-    command: redis-server --port 7004 --cluster-bus-port-protected-mode no --cluster-enabled yes --cluster-config-file nodes-7004.conf --cluster-node-timeout 5000 --appendonly yes --protected-mode no
+    command: redis-server --port 7004 --cluster-bus-port-protected-mode no --cluster-enabled yes --cluster-config-file nodes-7004.conf --cluster-node-timeout 5000 --appendonly yes --protected-mode no --cluster-announce-ip ${HOST_IP} --cluster-announce-port 7004 --cluster-announce-bus-port 17004
     ports:
             - "7004:7004"
             - "17004:17004"
@@ -19,7 +19,7 @@ services:
   redis-7005:
     image: redis:alpine
     container_name: redis-7005
-    command: redis-server --port 7005 --cluster-bus-port-protected-mode no --cluster-enabled yes --cluster-config-file nodes-7005.conf --cluster-node-timeout 5000 --appendonly yes --protected-mode no 
+    command: redis-server --port 7005 --cluster-bus-port-protected-mode no --cluster-enabled yes --cluster-config-file nodes-7005.conf --cluster-node-timeout 5000 --appendonly yes --protected-mode no --cluster-announce-ip ${HOST_IP} --cluster-announce-port 7005 --cluster-announce-bus-port 17005
     ports:
             - "7005:7005"
             - "17005:17005"
@@ -31,7 +31,7 @@ services:
   redis-7006:
     image: redis:alpine
     container_name: redis-7006
-    command: redis-server --port 7006 --cluster-bus-port-protected-mode no --cluster-enabled yes --cluster-config-file nodes-7006.conf --cluster-node-timeout 5000 --appendonly yes --protected-mode no
+    command: redis-server --port 7006 --cluster-bus-port-protected-mode no --cluster-enabled yes --cluster-config-file nodes-7006.conf --cluster-node-timeout 5000 --appendonly yes --protected-mode no --cluster-announce-ip ${HOST_IP} --cluster-announce-port 7006 --cluster-announce-bus-port 17006
     ports:
             - "7006:7006"
             - "17006:17006"
