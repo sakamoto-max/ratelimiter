@@ -59,6 +59,9 @@ func NewRedisClient(config *config.Config) *redis.ClusterClient {
 			fmt.Sprintf("%v:%v", config.Redis.Host_1, config.Redis.Port_1),
 			fmt.Sprintf("%v:%v", config.Redis.Host_2, config.Redis.Port_2),
 			fmt.Sprintf("%v:%v", config.Redis.Host_3, config.Redis.Port_3),
+			fmt.Sprintf("%v:%v", config.Redis.Host_4, config.Redis.Port_4),
+			fmt.Sprintf("%v:%v", config.Redis.Host_5, config.Redis.Port_5),
+			fmt.Sprintf("%v:%v", config.Redis.Host_6, config.Redis.Port_6),
 		},
 		RouteByLatency : true,
 		RouteRandomly : false,
@@ -66,7 +69,6 @@ func NewRedisClient(config *config.Config) *redis.ClusterClient {
 		MinIdleConns: config.Redis.MinIdleConns,
 	})
 
-	
 
 	// opts, err := redis.ParseURL(redisUrl)
 	// if err != nil {
