@@ -27,8 +27,20 @@ type HTTPConfig struct {
 }
 
 type RedisConfig struct {
-	Host                     string `validate:"required"`
-	Port                     string `validate:"required"`
+	// Host                     string `validate:"required"`
+	// Port                     string `validate:"required"`
+	Host_1					 string `validate:"required"`
+	Port_1					 string `validate:"required"`
+	Host_2					 string `validate:"required"`
+	Port_2					 string `validate:"required"`
+	Host_3					 string `validate:"required"`
+	Port_3					 string `validate:"required"`
+	Host_4					 string `validate:"required"`
+	Port_4					 string `validate:"required"`
+	Host_5					 string `validate:"required"`
+	Port_5					 string `validate:"required"`
+	Host_6					 string `validate:"required"`
+	Port_6					 string `validate:"required"`
 	Db                       string `validate:"required"`
 	UserName                 string `validate:"required"`
 	Password                 string
@@ -65,8 +77,8 @@ func New() *Config {
 		Port: os.Getenv("GRPC_PORT"),
 	}
 
-	redisHost := os.Getenv("REDIS_HOST")
-	port := os.Getenv("REDIS_PORT")
+	// redisHost := os.Getenv("REDIS_HOST")
+	// port := os.Getenv("REDIS_PORT")
 	db := os.Getenv("REDIS_DB")
 	username := os.Getenv("REDIS_USERNAME")
 	password := os.Getenv("REDIS_PASSWORD")
@@ -93,8 +105,18 @@ func New() *Config {
 	}
 
 	redisConfig := RedisConfig{
-		Host:                     redisHost,
-		Port:                     port,
+		Host_1:                     os.Getenv("REDIS_HOST_1"),
+		Port_1:                     os.Getenv("REDIS_PORT_1"),
+		Host_2:                     os.Getenv("REDIS_HOST_2"),
+		Port_2:                     os.Getenv("REDIS_PORT_2"),
+		Host_3:                     os.Getenv("REDIS_HOST_3"),
+		Port_3:                     os.Getenv("REDIS_PORT_3"),
+		Host_4:                     os.Getenv("REDIS_HOST_4"),
+		Port_4:                     os.Getenv("REDIS_PORT_4"),
+		Host_5:                     os.Getenv("REDIS_HOST_5"),
+		Port_5:                     os.Getenv("REDIS_PORT_5"),
+		Host_6:                     os.Getenv("REDIS_HOST_6"),
+		Port_6:                     os.Getenv("REDIS_PORT_6"),
 		Db:                       db,
 		UserName:                 username,
 		Password:                 password,

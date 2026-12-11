@@ -13,7 +13,7 @@ import (
 )
 
 type Policy struct {
-	Client *redis.Client
+	Client *redis.ClusterClient
 }
 
 type PolicyIface interface {

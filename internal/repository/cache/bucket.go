@@ -18,7 +18,7 @@ type BucketIface interface {
 	CheckLimit(ctx context.Context, userIp string, policy domain.Policy) (*domain.UserBucket, error)
 }
 
-func newBucket(client *redis.Client, reg *prometheus.Registry, shaForScript string) *Bucket {
+func newBucket(client *redis.ClusterClient, reg *prometheus.Registry, shaForScript string) *Bucket {
 	return &Bucket{
 		Client: client,
 		shaForScript: shaForScript,
@@ -44,7 +44,7 @@ func newBucket(client *redis.Client, reg *prometheus.Registry, shaForScript stri
 }
 
 type Bucket struct {
-	Client                 *redis.Client
+	Client                 *redis.ClusterClient
 	LuaScriptExecutionTime prometheus.Histogram
 	shaForScript string
 }
@@ -54,7 +54,7 @@ func (c *Bucket) CheckLimit(ctx context.Context, userIp string, policy domain.Po
 	ctx, span := opentel.CreateNewSpan(ctx, "redis_rate_limit_check")
 	defer span.End()
 
-	mainKey := fmt.Sprintf("user_ip:%v:resource_name:%v:bucket", userIp, policy.ResourceName)
+	mainKey := fmt.Sprintf("user_ip:%v:resource_name:%v", userIp, policy.ResourceName)
 
 	keys := []string{mainKey}
 

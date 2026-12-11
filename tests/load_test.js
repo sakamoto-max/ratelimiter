@@ -50,3 +50,4 @@ export default function () {
     [`${resourceName}: RPC completed`]: (r) => r && r.status === grpc.StatusOK,
   });
 }
+

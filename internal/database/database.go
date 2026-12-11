@@ -46,22 +46,40 @@ var luaScript = `
 	end
 `
 
-func NewRedisClient(config *config.Config) *redis.Client {
+func NewRedisClient(config *config.Config) *redis.ClusterClient {
 
-	redisUrl := fmt.Sprintf("redis://%v:%v@%v:%v/%v", config.Redis.UserName, config.Redis.Password, config.Redis.Host, config.Redis.Port, config.Redis.Db)
+	// redisUrl := fmt.Sprintf("redis://%v:%v@%v:%v/%v", config.Redis.UserName, config.Redis.Password, config.Redis.Host, config.Redis.Port, config.Redis.Db)
 
-	opts, err := redis.ParseURL(redisUrl)
-	if err != nil {
-		log.Fatalf("failed to create redis client : %v", err)
-	}
+	// opts = redis.Options{
+	// 	Addrs: []string{
+		// },
+		
+	client := redis.NewClusterClient(&redis.ClusterOptions{
+		Addrs: []string{
+			fmt.Sprintf("%v:%v", config.Redis.Host_1, config.Redis.Port_1),
+			fmt.Sprintf("%v:%v", config.Redis.Host_2, config.Redis.Port_2),
+			fmt.Sprintf("%v:%v", config.Redis.Host_3, config.Redis.Port_3),
+		},
+		RouteByLatency : true,
+		RouteRandomly : false,
+		PoolSize: config.Redis.PoolSize,
+		MinIdleConns: config.Redis.MinIdleConns,
+	})
 
-	opts.PoolSize = config.Redis.PoolSize
-	opts.MinIdleConns = config.Redis.MinIdleConns
-	opts.MaxIdleConns = config.Redis.MaxIdleConns
-	opts.ConnMaxIdleTime = time.Second * time.Duration(config.Redis.ConnMaxIdleTimeInSeconds)
-	opts.ConnMaxLifetime = time.Second * time.Duration(config.Redis.ConnMaxLifetimeInSeconds)
+	
 
-	client := redis.NewClient(opts)
+	// opts, err := redis.ParseURL(redisUrl)
+	// if err != nil {
+	// 	log.Fatalf("failed to create redis client : %v", err)
+	// }
+
+	// opts.PoolSize = config.Redis.PoolSize
+	// opts.MinIdleConns = config.Redis.MinIdleConns
+	// opts.MaxIdleConns = config.Redis.MaxIdleConns
+	// opts.ConnMaxIdleTime = time.Second * time.Duration(config.Redis.ConnMaxIdleTimeInSeconds)
+	// opts.ConnMaxLifetime = time.Second * time.Duration(config.Redis.ConnMaxLifetimeInSeconds)
+
+	// client := redis.NewClient(opts)
 	return client
 }
 
@@ -97,7 +115,7 @@ func NewPostgresPool(config *config.Config) *pgxpool.Pool {
 	return pool
 }
 
-func RegisterLuaScripInRedis(ctx context.Context, client *redis.Client) (string, error) {
+func RegisterLuaScripInRedis(ctx context.Context, client *redis.ClusterClient) (string, error) {
 	shaScript, err := client.ScriptLoad(ctx, luaScript).Result()
 	if err != nil {
 		return "", fmt.Errorf("failed to register the LUA script in Redis : %w", err)

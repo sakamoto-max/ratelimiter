@@ -10,7 +10,7 @@ type Cache struct {
 	UserBucket BucketIface
 }
 
-func NewCache(client *redis.Client, reg *prometheus.Registry, shaForScript string) *Cache {
+func NewCache(client *redis.ClusterClient, reg *prometheus.Registry, shaForScript string) *Cache {
 	return &Cache{
 		Policy:     &Policy{Client: client},
 		UserBucket: newBucket(client, reg, shaForScript),

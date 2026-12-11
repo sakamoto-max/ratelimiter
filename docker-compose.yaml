@@ -1,11 +1,10 @@
 networks:
-  rl:
-    driver: bridge
+  ratelimiter_rl:
+    external: true
   
 services:
   postgres:
     image : postgres
-    # build: infrastructure/
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -15,46 +14,47 @@ services:
     volumes:
       - pg_data:/var/lib/postgresql
     networks:
-      - rl
+      - ratelimiter_rl
     ports:
       - "5433:5432"
     environment:
       - POSTGRES_DB=rate_limiter
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-  redis:
-    image: redis
-    volumes:
-      - redis_data:/data
-    ports:
-      - "6379:6379"
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-    networks:
-      - rl
+  # redis:
+  #   image: redis
+  #   volumes:
+  #     - redis_data:/data
+  #   ports:
+  #     - "6379:6379"
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "redis-cli", "ping"]
+  #     interval: 5s
+  #     timeout: 5s
+  #     retries: 5
+  #     start_period: 10s
+  #   networks:
+  #     - rl
   rate_limiter:
-    build: .
+    # build: .
+    image: likithh/rate_limiter:latest
     env_file:
       - .env
     networks:
-      - rl
+      - ratelimiter_rl
     ports:
       - "6000:6000"
       - "6003:6003"
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
+      # redis:
+      #   condition: service_healthy
   grafana:
     image: grafana/grafana-enterprise
     ports:
       - "3000:3000"
     networks:
-      - rl
+      - ratelimiter_rl
     volumes:
       - grafana-data:/var/lib/grafana
   prom_server:
@@ -62,7 +62,7 @@ services:
     ports: 
       - "9090:9090"
     networks:
-      - rl
+      - ratelimiter_rl
     volumes:
       - ./infrastructure/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
@@ -70,7 +70,7 @@ services:
     image: jaegertracing/jaeger:2.11.0
     container_name: jaeger
     networks:
-      - rl
+      - ratelimiter_rl
     ports:
       - "16686:16686" # Jaeger UI
       - "4317:4317"   # OTLP gRPC
@@ -79,7 +79,7 @@ services:
 
 volumes:
   pg_data:
-  redis_data:
+  # redis_data:
   grafana-data:
   prometheus-data:
 

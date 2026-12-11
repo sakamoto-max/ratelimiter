@@ -31,7 +31,7 @@ import (
 
 type App struct {
 	HttpPort             string
-	redisClient          *redis.Client
+	redisClient          *redis.ClusterClient
 	pgPool               *pgxpool.Pool
 	grpcServer           *grpc.Server
 	httpServer           *http.Server
